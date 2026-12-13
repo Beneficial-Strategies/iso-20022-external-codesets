@@ -43,6 +43,12 @@ jobs:
           if [ -n "$(gh pr list --head "$branch" --state open --json number --jq '.[0].number')" ]; then
             echo "A pull request for $branch is already open."; exit 0
           fi
+          # The name holds the checksum of ISO's file, so a branch of this name already holds this very file. The organization does not let
+          # Actions open the pull request: an earlier night pushed the branch and opened an issue with the link, and a person has not
+          # opened the pull request yet. Pushing again would be rejected (a new commit on the same name) and fail the run every night.
+          if git ls-remote --exit-code --heads origin "$branch" > /dev/null; then
+            echo "The branch $branch is already pushed and waits for its pull request (see the open issue with the link)."; exit 0
+          fi
           git show HEAD:source/ExternalCodeSets.json > "$RUNNER_TEMP/old.json"
           node tools/diff.mjs "$RUNNER_TEMP/old.json" source/ExternalCodeSets.json > "$RUNNER_TEMP/changes.md"
           {
